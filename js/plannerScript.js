@@ -345,7 +345,7 @@ calendarButton.addEventListener("click", () => {
 });
 
 listButton.addEventListener("click", () => {
-    setView("list");
+    window.location.href = "Assignment.html";
 });
 
 document.getElementById("previous-month")
