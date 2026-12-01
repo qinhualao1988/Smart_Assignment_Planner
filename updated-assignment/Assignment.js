@@ -303,7 +303,7 @@ function editTask(id) {
     if (!task) return;
 
     localStorage.setItem("editAssignmentId", String(task.id));
-    window.location.href = "Plan.html";// return to dashbord page
+    window.location.href = "dashboard.html";// return to dashbord page
 
     const editAssignmentId = localStorage.getItem("editAssignmentId");
 
@@ -369,7 +369,7 @@ sortInput?.addEventListener("change", renderList);
 // BACK BUTTON
 
 backButton?.addEventListener("click", () => {
-    window.location.href = "./Plan.html";   //retun to dashdoard
+    window.location.href = "./dashboard.html";   //retun to dashdoard
 });
 
 
