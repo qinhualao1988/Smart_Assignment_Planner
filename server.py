@@ -7,33 +7,34 @@ from flask import (
 from icalendar import Calendar
 from datetime import datetime
 import requests
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
-app = Flask(__name__, static_folder=".", static_url_path="")    # create flask instance
+app = Flask(__name__, static_folder=None)
 
-@app.get("/")    # when browser sends a 'GET' request to the website's root URL, run this function
+PUBLIC_FILES = {
+    "html/calendarInfoInput.html",
+    "html/dashboard.html",
+    "planner.css",
+    "css/navigation.css",
+    "js/navigation.js",
+    "js/calendarInfoInput.js",
+    "js/plannerScript.js",
+    "Assignment.html",
+    "Assignment.css",
+    "Assignment.js",
+}
+
+
+@app.get("/")
 def index():
-    return send_from_directory(
-    app.root_path,
-     "html/calendarInfoInput.html")
+    return send_from_directory(app.root_path, "html/calendarInfoInput.html")
 
 
-@app.get("/<filename>")
+@app.get("/<path:filename>")
 def page_asset(filename):
-    allowed = {
-        "html/calendarInfoInput.html",
-        "js/calendarInfoInput.js",
-        "html/dashboard.html", "js/plannerScript.js", "planner.css",
-        "Assignment.html", "Assignment.css", "Assignment.js",
-    }
-    if filename not in allowed:
+    if filename not in PUBLIC_FILES:
         return jsonify({"error": "Not found"}), 404
     return send_from_directory(app.root_path, filename)
-
-
-@app.get("/fetchIcsUrl.js")
-def javascript():
-    return send_from_directory(app.root_path, "fetchIcsUrl.js")
 
 # helper for parsing ics info for both url import and ics file import
 def parse_calendar_events(ics_content):
@@ -91,21 +92,49 @@ def calendar():
     if not url:
         return jsonify({"error": "Calendar URL cannot be empty."})
 
-    # validate url format
-    parsed_url = urlsplit(url)
-    if parsed_url.scheme not in ("http", "https") or not parsed_url.hostname:
-        return jsonify({
-            "error": "Please provide a valid HTTP or HTTPS url"
-        }), 400
+    allowed_calendar_hosts = {
+        "winona.learn.minnstate.edu", 
+    }
 
-    # 1. get ICS
-    try:
-        response = requests.get(url, timeout=20)
-        response.raise_for_status()
-    except requests.RequestException:
-        return jsonify({
-            "error": "Could not retrieve the calendar. Check the URL and try again."
-        }), 502
+    def is_allowed_calendar_url(candidate):
+        if "\\" in candidate or any(char.isspace() for char in candidate):
+            return False
+
+        try:
+            parsed = urlsplit(candidate)
+            return (
+                parsed.scheme == "https"
+                and parsed.hostname in allowed_calendar_hosts
+                and parsed.username is None
+                and parsed.password is None
+                and parsed.port in (None, 443)
+            )
+        except ValueError:
+            return False
+
+    for redirect_count in range(4):
+        if not is_allowed_calendar_url(url):
+            return jsonify({
+                "error": "Use an HTTPS calendar URL from an approved provider."
+            }), 400
+
+        try:
+            response = requests.get(url, timeout=20, allow_redirects=False)
+            response.raise_for_status()
+        except requests.RequestException:
+            return jsonify({"error": "Could not retrieve the calendar."}), 502
+
+        if response.status_code not in (301, 302, 303, 307, 308):
+            break
+
+        location = response.headers.get("Location")
+        if not location or redirect_count == 3:
+            return jsonify({"error": "Invalid or excessive calendar redirects."}), 502
+
+        try:
+            url = urljoin(url, location)
+        except ValueError:
+            return jsonify({"error": "Invalid calendar redirect."}), 502
 
     # 2. analyze ICS
     try:
