@@ -2,7 +2,8 @@
     const pages = [
         { label: "Import Calendar", path: "/", aliases: ["/html/calendarInfoInput.html"] },
         { label: "Dashboard", path: "/html/dashboard.html", aliases: [] },
-        { label: "Assignments", path: "/Assignment.html", aliases: ["/html/Assignment.html"] }
+        { label: "Assignments", path: "/Assignment.html", aliases: ["/html/Assignment.html"] },
+        { label: "Plans", path: "/html/dashboard.html#plans", aliases: [] }
     ];
 
     const nav = document.createElement("nav");
@@ -23,10 +24,21 @@
         const link = document.createElement("a");
         link.href = path;
         link.textContent = label;
-        if ([path, ...aliases].includes(window.location.pathname)) {
-            link.setAttribute("aria-current", "page");
-        }
         links.append(link);
+
+        function updateCurrentLink() {
+            const currentPath = window.location.pathname +
+                (window.location.hash === "#plans" ? "#plans" : "");
+            if ([path, ...aliases].includes(currentPath)) {
+                link.setAttribute("aria-current", "page");
+            } else {
+                link.removeAttribute("aria-current");
+            }
+        }
+
+        updateCurrentLink();
+        window.addEventListener("hashchange", updateCurrentLink);
+        link.addEventListener("click", () => setMenuOpen(false));
     }
 
     function setMenuOpen(open) {

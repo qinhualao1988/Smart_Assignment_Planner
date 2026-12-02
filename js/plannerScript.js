@@ -16,6 +16,17 @@ const listButton = document.getElementById("list-button");
 
 const plansButton = document.getElementById("plans-button");
 const plansView = document.getElementById("plans-view");
+const plansContainer = document.getElementById("plans-container");
+const addPlanButton = document.getElementById("add-plan-button");
+const planForm = document.getElementById("plan-form");
+const planTitleInput = document.getElementById("plan-title");
+const planDescriptionInput = document.getElementById("plan-description");
+const planTargetDateInput = document.getElementById("plan-target-date");
+const cancelPlanButton = document.getElementById("cancel-plan-button");
+const planItemForm = document.getElementById("plan-item-form");
+const planItemTitleInput = document.getElementById("plan-item-title");
+const planItemTypeInput = document.getElementById("plan-item-type");
+const cancelItemButton = document.getElementById("cancel-item-button");
 
 const today = new Date();
 
@@ -26,9 +37,25 @@ let displayedMonth = new Date(
 );
 
 let editingEventId = null;
+let editingItemId = null;
+let activePlanId = null;
 
 // Retain inputs between sessions
 const STORAGE_KEY = "plannerEvents";
+
+function loadPlans() {
+    try {
+        const savedPlans = localStorage.getItem(PLANS_STORAGE_KEY);
+        const parsedPlans = savedPlans ? JSON.parse(savedPlans) : [];
+        return Array.isArray(parsedPlans) ? parsedPlans : [];
+    } catch (error) {
+        console.error("Error loading plans:", error);
+        return [];
+    }
+}
+const PLANS_STORAGE_KEY = "plannerPlans";
+let plans = loadPlans();
+
 function loadEvents() {
     try {
         const savedEvents = localStorage.getItem(STORAGE_KEY);
@@ -216,6 +243,132 @@ function renderList() {
     });
 }
 
+function renderPlans() {
+    plansContainer.replaceChildren();
+
+    if (plans.length === 0) {
+        const message = document.createElement("p");
+        message.className = "empty-message";
+        message.textContent = "You haven't created any plans yet.";
+        plansContainer.appendChild(message);
+        return;
+    }
+
+    plans.forEach(plan => {
+        //Ensure all plans have an items array
+        if (!Array.isArray(plan.items)) {
+            plan.items = [];
+        }
+        const card = document.createElement("article");
+        card.className = "plan-card";
+        const title = document.createElement("h3");
+        title.textContent = plan.title;
+        const description = document.createElement("p");
+        description.textContent = plan.description || "\n" ;
+        card.append(title, description);
+
+        if (plan.targetDate) {
+            const targetDate = document.createElement("p");
+            targetDate.textContent =
+                "Target Date: " + formatDisplayDate(plan.targetDate);
+            card.appendChild(targetDate);
+        }
+        //Calculate Progress
+        const totalItems = plan.items.length;
+        const completedItems = plan.items.filter(
+            item => item.completed
+        ).length;
+        const progress = totalItems === 0 ? 0
+        : Math.round((completedItems / totalItems) * 100);
+        //Show Progress Text
+        const progressText = document.createElement("p");
+        progressText.textContent =
+            `Progress: ${progress}% (${completedItems}/${totalItems})`;
+        card.appendChild(progressText);
+        //Show Progress Bar
+        const progressBar = document.createElement("progress");
+        progressBar.max = 100;
+        progressBar.value = progress;
+        //Change the color of the progress bar based on completion %
+        if (progress < 25) {
+            progressBar.classList.add("progress-red");
+        } else if (progress < 50) {
+            progressBar.classList.add("progress-orange");
+        } else if (progress < 100) {
+            progressBar.classList.add("progress-yellow");
+        } else {
+            progressBar.classList.add("progress-green");
+        }
+        card.appendChild(progressBar);
+        //Create Item List
+        const itemList = document.createElement("ul");
+        itemList.className = "plan-item-list";
+        plan.items.forEach(item => {
+            const listItem = document.createElement("li");
+        //Checkbox for Completion
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = item.completed;
+        checkbox.addEventListener("change", () => {
+            item.completed = checkbox.checked;
+            localStorage.setItem(
+                PLANS_STORAGE_KEY,
+                JSON.stringify(plans)
+            );
+            renderPlans();
+        });
+        //Item Title & Type
+        const itemLabel = document.createElement("span");
+        itemLabel.textContent = `${item.title} (${item.type})`;
+        if (item.completed) {
+            itemLabel.classList.add("completed-item");
+        }
+        //Edit Button
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "Edit";
+        editButton.addEventListener("click", () => {
+            editPlanItem(plan.id, item.id);
+        });
+        //Delete Button
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", () => {
+            deletePlanItem(plan.id, item.id);
+        });
+        listItem.append(checkbox, itemLabel, editButton, deleteButton);
+        itemList.appendChild(listItem);
+        });
+        card.appendChild(itemList);
+        //Add Task Button
+        const addItemButton = document.createElement("button");
+        addItemButton.type = "button";
+        addItemButton.textContent = "Add Task";
+        addItemButton.addEventListener("click", () => {
+            activePlanId = plan.id;
+            editingItemId = null;
+            planItemForm.reset();
+            planItemForm.querySelector(
+                'button[type="submit"]'
+            ).textContent = "Add Task";
+            planItemForm.hidden = false;
+            planItemTitleInput.focus();
+        });
+        card.appendChild(addItemButton);
+        plansContainer.appendChild(card);
+        //Delete Plan Button
+        const deletePlanButton = document.createElement("button");
+        deletePlanButton.type = "button";
+        deletePlanButton.textContent = "Delete Plan";
+
+        deletePlanButton.addEventListener("click", () => {
+            deletePlan(plan.id);
+        });
+        card.appendChild(deletePlanButton);
+    });
+}
+
 function removeEvent(eventId) {
     const selectedEvent = events.find(
         event => event.id === eventId
@@ -261,9 +414,90 @@ function editEvent(eventId) {
     titleInput.focus();
 }
 
+function editPlanItem(planId, itemId) {
+    const selectedPlan = plans.find(
+        plan => plan.id === planId
+    );
+    if (!selectedPlan)
+        return;
+
+    const selectedItem = selectedPlan.items.find(
+        item => item.id === itemId
+    );
+    if (!selectedItem)
+        return;
+
+    activePlanId = planId;
+    editingItemId = itemId;
+
+    planItemTitleInput.value = selectedItem.title;
+    planItemTypeInput.value = selectedItem.type;
+
+    planItemForm.hidden = false;
+    const submitButton = planItemForm.querySelector(
+        'button[type="submit"]'
+    );
+    submitButton.textContent = "Save Changes";
+    planItemTitleInput.focus();
+}
+
+function deletePlanItem(planId, itemId) {
+    const selectedPlan = plans.find(
+        plan => plan.id === planId
+    );
+    if (!selectedPlan)
+        return;
+
+    const selectedItem = selectedPlan.items.find(
+        item => item.id === itemId
+    );
+    if (!selectedItem)
+        return;
+
+    const confirmed = confirm(
+        `Are you sure you want to delete "${selectedItem.title}"?`
+    );
+    if (!confirmed)
+        return
+
+    selectedPlan.items = selectedPlan.items.filter(
+        item => item.id !== itemId
+    );
+    localStorage.setItem(
+        PLANS_STORAGE_KEY,
+        JSON.stringify(plans)
+    );
+    renderPlans();
+    alert("Task Deleted Successfully");
+}
+
+function deletePlan(planId) {
+    const selectedPlan = plans.find(
+        plan => plan.id === planId
+    );
+    if (!selectedPlan)
+        return;
+    const confirmed = confirm(
+        `Are you sure you want to delete the "${selectedPlan.title}" plan and its tasks?`
+    );
+    if (!confirmed)
+        return;
+
+    plans = plans.filter(
+        plan => plan.id !== planId
+    );
+    localStorage.setItem(
+        PLANS_STORAGE_KEY,
+        JSON.stringify(plans)
+    );
+    renderPlans();
+    alert("Plan Deleted Successfully");
+}
+
 function render() {
     renderCalendar();
     renderList();
+    renderPlans();
 }
 
 function setView(view) {
@@ -334,6 +568,9 @@ form.addEventListener("submit", function (event) {
 
     render();
     setView("calendar");
+    if (window.location.hash === "#plans") {
+        window.location.hash = "";
+    }
     alert(successMessage);
 
     form.reset();
@@ -346,6 +583,9 @@ form.addEventListener("submit", function (event) {
 
 calendarButton.addEventListener("click", () => {
     setView("calendar");
+    if (window.location.hash === "#plans") {
+        window.location.hash = "";
+    }
 });
 
 listButton.addEventListener("click", () => {
@@ -354,6 +594,94 @@ listButton.addEventListener("click", () => {
 
 plansButton.addEventListener("click", () => {
     setView("plans");
+    window.location.hash = "plans";
+});
+
+planForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    const newPlan = {
+        id: Date.now(),
+        title: planTitleInput.value.trim(),
+        description: planDescriptionInput.value.trim(),
+        targetDate: planTargetDateInput.value,
+        items: []
+    };
+    if (!newPlan.title) return;
+
+    plans.push(newPlan);
+    localStorage.setItem(
+        PLANS_STORAGE_KEY,
+        JSON.stringify(plans)
+    );
+    planForm.reset();
+    planForm.hidden = true;
+    renderPlans();
+    alert("Plan Created Successfully");
+});
+
+addPlanButton.addEventListener("click", () => {
+    planForm.hidden = false;
+    planTitleInput.focus();
+});
+
+cancelPlanButton.addEventListener("click", () => {
+    planForm.reset();
+    planForm.hidden = true;
+});
+
+planItemForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const selectedPlan = plans.find(
+        plan => plan.id === activePlanId
+    );
+    if (!selectedPlan)
+        return;
+
+    const existingItem = selectedPlan.items.find(
+        item => item.id === editingItemId
+    );
+    const newItem = {
+        id: editingItemId !== null ? editingItemId : Date.now(),
+        title: planItemTitleInput.value.trim(),
+        type: planItemTypeInput.value,
+        completed: existingItem ? existingItem.completed : false
+    };
+    if (!newItem.title) return;
+
+    if (editingItemId !== null) {
+        selectedPlan.items = selectedPlan.items.map(item =>
+            item.id === editingItemId ? newItem : item
+        );
+    } else {
+        selectedPlan.items.push(newItem);
+    }
+    localStorage.setItem(
+        PLANS_STORAGE_KEY,
+        JSON.stringify(plans)
+    );
+    planItemForm.reset();
+    planItemForm.hidden = true;
+    activePlanId = null;
+    editingItemId = null;
+
+    planItemForm.querySelector(
+        'button[type="submit"]'
+    ).textContent = "Add Task";
+
+    renderPlans();
+    alert("Task Added Successfully");
+});
+
+cancelItemButton.addEventListener("click", () => {
+    planItemForm.reset();
+    planItemForm.hidden = true;
+    activePlanId = null;
+    editingItemId = null;
+
+    planItemForm.querySelector(
+        'button[type="submit"]'
+    ).textContent = "Add Task";
 });
 
 document.getElementById("previous-month")
@@ -380,6 +708,13 @@ document.getElementById("today-button")
 
 // Draw the initial calendar and list.
 render();
+function syncPlannerView() {
+    setView(window.location.hash === "#plans" ? "plans" : "calendar");
+}
+
+syncPlannerView();
+window.addEventListener("hashchange", syncPlannerView);
+
 const editAssignmentId = localStorage.getItem("editAssignmentId");
 
 if (editAssignmentId !== null) {

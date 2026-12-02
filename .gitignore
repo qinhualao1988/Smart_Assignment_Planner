@@ -3,3 +3,5 @@
 
 # pythn cache path
 __pycache__
+
+debug.log
