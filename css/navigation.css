@@ -1,0 +1,56 @@
+.planner-nav {
+    padding: 0.5rem clamp(1rem, 4vw, 2rem);
+    background: #17233a;
+    color: #fff;
+    text-align: left;
+}
+
+.planner-nav #planner-nav-links {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.planner-nav a,
+.planner-nav .planner-nav-toggle {
+    padding: 0.65rem 0.85rem;
+    border-radius: 0.4rem;
+    color: inherit;
+    font: inherit;
+}
+
+.planner-nav a {
+    text-decoration: none;
+}
+
+.planner-nav a:hover,
+.planner-nav a[aria-current="page"] {
+    background: #344560;
+}
+
+.planner-nav .planner-nav-toggle {
+    display: none;
+    border: 1px solid #aab7ca;
+    background: transparent;
+    cursor: pointer;
+}
+
+.planner-nav a:focus-visible,
+.planner-nav .planner-nav-toggle:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+    .planner-nav .planner-nav-toggle {
+        display: inline-block;
+    }
+
+    .planner-nav #planner-nav-links {
+        flex-direction: column;
+        margin-top: 0.5rem;
+    }
+
+    .planner-nav .planner-nav-toggle[aria-expanded="false"] + #planner-nav-links {
+        display: none;
+    }
+}
