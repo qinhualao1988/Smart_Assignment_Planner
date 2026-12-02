@@ -40,3 +40,10 @@ http://127.0.0.1:5000/
 ```
 
 Keep the terminal open while using the application. Press `Ctrl+C` to stop the server.
+
+### 5. Application page
+
+use this url to open the application
+```text
+https://smart-assignment-planner-pyzz.onrender.com/
+```
