@@ -14,6 +14,9 @@ const listView = document.getElementById("list-view");
 const calendarButton = document.getElementById("calendar-button");
 const listButton = document.getElementById("list-button");
 
+const plansButton = document.getElementById("plans-button");
+const plansView = document.getElementById("plans-view");
+
 const today = new Date();
 
 let displayedMonth = new Date(
@@ -265,20 +268,21 @@ function render() {
 
 function setView(view) {
     const showCalendar = view === "calendar";
+    const showList = view === "list";
+    const showPlans = view === "plans";
 
     calendarView.hidden = !showCalendar;
-    listView.hidden = showCalendar;
+    listView.hidden = !showList;
+    plansView.hidden = !showPlans;
+    heading.hidden = !showCalendar;
 
     calendarButton.classList.toggle("active", showCalendar);
-    listButton.classList.toggle("active", !showCalendar);
+    listButton.classList.toggle("active", showList);
+    plansButton.classList.toggle("active", showPlans);
 
-    calendarButton.setAttribute(
-        "aria-pressed", String(showCalendar)
-    );
-
-    listButton.setAttribute(
-        "aria-pressed", String(!showCalendar)
-    );
+    calendarButton.setAttribute("aria-pressed", String(showCalendar));
+    listButton.setAttribute("aria-pressed", String(showList));
+    plansButton.setAttribute("aria-pressed", String(showPlans));
 }
 
 form.addEventListener("submit", function (event) {
@@ -345,7 +349,11 @@ calendarButton.addEventListener("click", () => {
 });
 
 listButton.addEventListener("click", () => {
-    window.location.href = "Assignment.html";
+    window.location.href = "/Assignment.html";
+});
+
+plansButton.addEventListener("click", () => {
+    setView("plans");
 });
 
 document.getElementById("previous-month")
@@ -372,3 +380,9 @@ document.getElementById("today-button")
 
 // Draw the initial calendar and list.
 render();
+const editAssignmentId = localStorage.getItem("editAssignmentId");
+
+if (editAssignmentId !== null) {
+    localStorage.removeItem("editAssignmentId");
+    editEvent(Number(editAssignmentId));
+}

@@ -280,7 +280,7 @@ document.addEventListener("keydown", event => {
 function editTask(id) {
     localStorage.setItem("editAssignmentId", String(id));
 
-    window.location.href = "Dashboard.html";
+    window.location.href = "/html/dashboard.html";
 
 }
 // Delete assignment
@@ -322,7 +322,7 @@ sortInput.addEventListener("change", renderList);
 // Back to Dashboard
 if (backButton) {
     backButton.addEventListener("click", () => {
-        window.location.href = "Dashboard.html";
+        window.location.href = "/html/dashboard.html";
     });
 }
 
