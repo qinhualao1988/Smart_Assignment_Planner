@@ -302,7 +302,7 @@ form.addEventListener("submit", function (event) {
 
     if(editingEventId !== null) {
         events = events.map(event =>
-            event.id === editingEventId ? newEvent : event
+            event.id === editingEventId ? { ...event, ...newEvent } : event
         );
 
         successMessage = "Item successfully updated!";
